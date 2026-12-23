@@ -5,9 +5,14 @@
 
 <!-- badges: end -->
 
-This pacakge provides functions to download
+This package provides functions to download
 [gap_product](https://afsc-gap-products.github.io/gap_products/) tables
 from the AKFIN database using web services.
+
+## UPDATE LOG
+
+12/22/2026 Package updated to use views that include pre-joined haul and
+survey information in output.
 
 ## Installation
 
@@ -35,7 +40,7 @@ library(tidyverse)
 library(keyring)
 library(kableExtra)
 
-token<-create_token("akfin_secret") # keyring input
+token<-create_token("callahan_akfin_api") # keyring input
 # token<-create_token("Callahan_token.txt") file version
 ```
 
@@ -51,14 +56,14 @@ metadata<-get_gap_metadata_column()
 head(metadata %>% dplyr::select(metadata_colname,metadata_colname_long, metadata_units)) %>%kable()
 ```
 
-| metadata_colname | metadata_colname_long               | metadata_units |
-|:-----------------|:------------------------------------|:---------------|
-| CATCHJOIN        | Catch observation ID                | ID key code    |
-| CLASS_TAXON      | Class phylogenetic rank             | category       |
-| CLASSIFICATION   | Taxonomic classification rank group | category       |
-| COLLECTED_BY     | Person who collected specimen       | text           |
-| COMMENTS         | Comments                            | text           |
-| COMMON_NAME      | Taxon common name                   | text           |
+| metadata_colname | metadata_colname_long | metadata_units |
+|:---|:---|:---|
+| HAUL | Haul number | ID key code |
+| HAUL_TYPE | Haul sampling type | ID key code |
+| HAULJOIN | Haul ID | ID key code |
+| TAXONOMIST | Taxonomist | text |
+| ID_RANK | Lowest taxonomic rank | text |
+| ITIS | Integrated taxonomic information system (ITIS) serial number | ID key code |
 
 ## Lookup tables
 
@@ -71,10 +76,7 @@ species lookup table.
 # download species_code
 # The akfin_taxonomic_groups table supersedes the akfin_taxonomic_classification table, these tables have the same structure, except the groups table has a group column designating which group code a species corresponds to for species that have comps calculated at the group level rather than individually. 
 taxa<- get_gap_taxonomic_groups()
-#> Time Elapsed: 4.97 secs
-```
-
-``` r
+#> Time Elapsed: 2.27 secs
 
 # find species codes for shortraker rockfish
  taxa %>% filter(grepl("shortraker", tolower(common_name))) %>%
@@ -91,10 +93,7 @@ specify which survey (region) data belong to.
 ``` r
 # The survey name can be found in the cruise table.
 cruise <- get_gap_cruise()
-#> Time Elapsed: 0.19 secs
-```
-
-``` r
+#> Time Elapsed: 0.2 secs
 
 cruise %>%
   group_by(survey_definition_id) %>% 
@@ -120,10 +119,7 @@ design year.
 ``` r
 # download survey design
 survey_design<-get_gap_survey_design()
-#> Time Elapsed: 0.07 secs
-```
-
-``` r
+#> Time Elapsed: 0.09 secs
 
 survey_design %>% 
   group_by(survey_definition_id) %>%
@@ -138,6 +134,7 @@ survey_design %>%
 |                   78 |        2023 |
 |                   98 |        2022 |
 |                  143 |        2022 |
+|                  143 |        2025 |
 
 The get_gap_area() function provides the akfin_area table, which
 contains area_id descriptions. Biomass, sizecomp, and agecomp estimates
@@ -150,10 +147,7 @@ specified to avoid duplicates.
 
 ``` r
 area <- get_gap_area()
-#> Time Elapsed: 0.31 secs
-```
-
-``` r
+#> Time Elapsed: 0.29 secs
 
 unique(area$area_type)
 #> [1] "SUBAREA"                  "STRATUM"                 
@@ -168,10 +162,7 @@ AREA_ID (for non “STRATUM” area_ids).
 
 ``` r
 stratum_groups <- get_gap_stratum_groups()
-#> Time Elapsed: 0.38 secs
-```
-
-``` r
+#> Time Elapsed: 0.34 secs
 
 # which stata are in the Western GOA?
 area %>%
@@ -183,9 +174,6 @@ area %>%
   dplyr::select(area_id)
 #>   area_id
 #> 1     805
-```
-
-``` r
 
 stratum_groups %>%
   filter(design_year == 2025,,
@@ -195,11 +183,11 @@ stratum_groups %>%
 
 | area_id | survey_definition_id | design_year | stratum | akfin_load_date      |
 |--------:|---------------------:|------------:|--------:|:---------------------|
-|     805 |                   47 |        2025 |      14 | 2025-05-22T00:00:00Z |
-|     805 |                   47 |        2025 |      15 | 2025-05-22T00:00:00Z |
-|     805 |                   47 |        2025 |     113 | 2025-05-22T00:00:00Z |
-|     805 |                   47 |        2025 |     211 | 2025-05-22T00:00:00Z |
-|     805 |                   47 |        2025 |     511 | 2025-05-22T00:00:00Z |
+|     805 |                   47 |        2025 |      14 | 2026-11-17T00:00:00Z |
+|     805 |                   47 |        2025 |      15 | 2026-11-17T00:00:00Z |
+|     805 |                   47 |        2025 |     113 | 2026-11-17T00:00:00Z |
+|     805 |                   47 |        2025 |     211 | 2026-11-17T00:00:00Z |
+|     805 |                   47 |        2025 |     511 | 2026-11-17T00:00:00Z |
 
 ## Data tables
 
@@ -220,20 +208,14 @@ goasr_biomass<-get_gap_biomass(survey_definition_id = 47,
                 species_code = 30576,
                 start_year=1990,
                 end_year=2023)
-#> Time Elapsed: 0.12 secs
-```
-
-``` r
+#> Time Elapsed: 0.42 secs
 
 goasr_sizecomp<-get_gap_sizecomp(survey_definition_id = 47,
                 area_id = 99903,
                 species_code = 30576,
                 start_year=1990,
                 end_year=2023)
-#> Time Elapsed: 1.57 secs
-```
-
-``` r
+#> Time Elapsed: 1.48 secs
 
 
 head(get_gap_agecomp(survey_definition_id = 47,
@@ -241,77 +223,44 @@ head(get_gap_agecomp(survey_definition_id = 47,
                 species_code = 30576,
                 start_year=1990,
                 end_year=2023))%>% kable()
-#> Time Elapsed: 0.46 secs
+#> Time Elapsed: 0.53 secs
 ```
 
-| survey_definition_id | area_id | year | species_code | sex | age | population_count | length_mm_mean | length_mm_sd | area_id_footprint | akfin_load_date |
-|---:|---:|---:|---:|---:|---:|---:|---:|---:|:---|:---|
-| 47 | 99903 | 1990 | 30576 | 1 | -9 | 1419310 | 610.95 | 93.96 | GOA | 2025-05-22T00:00:00Z |
-| 47 | 99903 | 1990 | 30576 | 2 | -9 | 1510395 | 611.68 | 110.53 | GOA | 2025-05-22T00:00:00Z |
-| 47 | 99903 | 1990 | 30576 | 3 | -99 | 201929 | NA | NA | GOA | 2025-05-22T00:00:00Z |
-| 47 | 99903 | 1993 | 30576 | 1 | -9 | 2367880 | 598.67 | 115.11 | GOA | 2025-05-22T00:00:00Z |
-| 47 | 99903 | 1993 | 30576 | 2 | -9 | 2663239 | 599.72 | 118.42 | GOA | 2025-05-22T00:00:00Z |
-| 47 | 99903 | 1996 | 30576 | 1 | -9 | 29630 | 404.16 | 306.53 | GOA | 2025-05-22T00:00:00Z |
+| survey_name | survey_definition_id | year | area_id | species_code | sex | age | population_count | length_mm_mean | length_mm_sd | area_id_footprint | common_name | species_name | area_type | survey_code | depth_min_m | depth_max_m | area_name | area_description | area_km2 | design_year | region | regulatory_area | inpfc_by_depth | inpfc | depth | nmfs_statistical_area | regulatory_area_by_depth | subarea | akfin_load_date | code_name | stock |
+|:---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|:---|:---|:---|:---|---:|---:|:---|:---|:---|---:|:---|:---|:---|:---|:---|:---|:---|:---|:---|:---|---:|
+| Gulf of Alaska Bottom Trawl Survey | 47 | 1990 | 99903 | 30576 | 1 | -9 | 1419310 | 610.95 | 93.96 | 99903 | shortraker rockfish | Sebastes borealis | REGION | GOA | 1 | 1000 | All | GOA Region: All Strata | NA | 2024 | NA | NA | NA | NA | NA | NA | NA | NA | 2026-12-07T00:00:00Z | 30576 - shortraker rockfish | 1 |
+| Gulf of Alaska Bottom Trawl Survey | 47 | 1990 | 99903 | 30576 | 2 | -9 | 1510395 | 611.68 | 110.53 | 99903 | shortraker rockfish | Sebastes borealis | REGION | GOA | 1 | 1000 | All | GOA Region: All Strata | NA | 2024 | NA | NA | NA | NA | NA | NA | NA | NA | 2026-12-07T00:00:00Z | 30576 - shortraker rockfish | 1 |
+| Gulf of Alaska Bottom Trawl Survey | 47 | 1990 | 99903 | 30576 | 3 | -99 | 201929 | NA | NA | 99903 | shortraker rockfish | Sebastes borealis | REGION | GOA | 1 | 1000 | All | GOA Region: All Strata | NA | 2024 | NA | NA | NA | NA | NA | NA | NA | NA | 2026-12-07T00:00:00Z | 30576 - shortraker rockfish | 1 |
+| Gulf of Alaska Bottom Trawl Survey | 47 | 1993 | 99903 | 30576 | 1 | -9 | 2367880 | 598.67 | 115.11 | 99903 | shortraker rockfish | Sebastes borealis | REGION | GOA | 1 | 1000 | All | GOA Region: All Strata | NA | 2024 | NA | NA | NA | NA | NA | NA | NA | NA | 2026-12-07T00:00:00Z | 30576 - shortraker rockfish | 1 |
+| Gulf of Alaska Bottom Trawl Survey | 47 | 1993 | 99903 | 30576 | 2 | -9 | 2663239 | 599.72 | 118.42 | 99903 | shortraker rockfish | Sebastes borealis | REGION | GOA | 1 | 1000 | All | GOA Region: All Strata | NA | 2024 | NA | NA | NA | NA | NA | NA | NA | NA | 2026-12-07T00:00:00Z | 30576 - shortraker rockfish | 1 |
+| Gulf of Alaska Bottom Trawl Survey | 47 | 1996 | 99903 | 30576 | 1 | -9 | 29630 | 404.16 | 306.53 | 99903 | shortraker rockfish | Sebastes borealis | REGION | GOA | 1 | 1000 | All | GOA Region: All Strata | NA | 2024 | NA | NA | NA | NA | NA | NA | NA | NA | 2026-12-07T00:00:00Z | 30576 - shortraker rockfish | 1 |
 
 Note that Eastern Bering Sea stratum level age compositions are
 calculated using “EBS STANDARD” and “EBS STANDARD PLUS NW” girds. The
 get_gap_agecomp() function has an optional area_id_footprint argument
-that specifies which footprint to use (default is “EBS STANDARD PLUS
-NW”).
+that specifies which footprint to use (default is 99900 “EBS STANDARD
+PLUS NW”).
+
+CPUE, Length, and Specimen tables contain haul level data. The web
+service joins the haul and cruises tables to allow querying by survey.
 
 ``` r
-unique(get_gap_agecomp(
-  survey_definition_id = 98, area_id = 50,species_code = 21370,start_year=1990,end_year=2023,area_id_footprint = "EBS STANDARD PLUS NW")$area_id_footprint)
-#> Agecomps calculated using EBS STANDARD PLUS NW area_id_footprint
-#> Time Elapsed: 0.2 secs
-#> [1] "EBS STANDARD PLUS NW"
-```
+# Get cpue, length frequency, and specimens at a haul level for GOA shortraker
 
-``` r
-
-unique(get_gap_agecomp(
-  survey_definition_id = 98, area_id = 50,species_code = 21370,start_year=1990,end_year=2023,area_id_footprint = "EBS STANDARD")$area_id_footprint)
-#> Agecomps calculated using EBS STANDARD area_id_footprint
-#> Time Elapsed: 0.19 secs
-#> [1] "EBS STANDARD"
-```
-
-Catch, CPUE, Length, and Specimen tables contain haul level data. The
-web service joins the haul and cruises tables to allow querying by
-survey.
-
-``` r
-# Get catch, cpue, length frequency, and specimens at a haul level for GOA shortraker
-
-# The catch table only includes records where the species were caught
-goasr_catch<-get_gap_catch(survey_definition_id = 47,
-                species_code = 30576,
-                start_year=1990,
-                end_year=2023)
-#> Time Elapsed: 0.68 secs
-```
-
-``` r
 
 # The CPUE table includes zeros and thus has many more records
 goasr_cpue<-get_gap_cpue(survey_definition_id = 47,
                 species_code = 30576,
                 start_year=1990,
                 end_year=2023)
-#> Time Elapsed: 6.85 secs
-```
-
-``` r
+#> Time Elapsed: 9.32 secs
 
 # The length table has ~4 million rows as of 2025 so loads may be slow. 
 goasr_length<-get_gap_length(survey_definition_id = 47,
                 species_code = 30576,
                 start_year=1990,
                 end_year=2023)
-#> Time Elapsed: 6.68 secs
-```
-
-``` r
+#> Time Elapsed: 7.75 secs
 
 
 # The specimen table contains length, sex, weight, and age data for individual fish.
@@ -319,33 +268,93 @@ goasr_specimen<-get_gap_specimen(survey_definition_id = 47,
                 species_code = 30576,
                 start_year=1990,
                 end_year=2023)
-#> Time Elapsed: 7.02 secs
-```
-
-``` r
+#> Time Elapsed: 5.25 secs
 
 head(goasr_specimen)
-#>   hauljoin specimen_id species_code length_mm sex weight_g age maturity gonad_g
-#> 1   -12914           3        30576       410   2     1104  42       NA      NA
-#> 2   -12914           4        30576       500   2     1836  28       NA      NA
-#> 3   -12914           5        30576       460   2     1300  52       NA      NA
-#> 4   -12914           6        30576       440   2     1430  38       NA      NA
-#> 5   -12914           7        30576       480   2     1672  39       NA      NA
-#> 6   -12914           8        30576       340   2      622  19       NA      NA
+#>   specimen_id species_code length_mm sex weight_g age maturity gonad_g
+#> 1          31        30576       560   2     3078  NA       NA      NA
+#> 2         158        30576       800   2     9450  NA       NA      NA
+#> 3         159        30576       770   2     7835  NA       NA      NA
+#> 4         160        30576       670   2     5570  NA       NA      NA
+#> 5         161        30576       740   2     7735  NA       NA      NA
+#> 6         162        30576       770   2     8225  NA       NA      NA
 #>   specimen_subsample_method specimen_sample_type age_determination_method
-#> 1                         5                    1                        5
-#> 2                         5                    1                        5
-#> 3                         5                    1                        5
-#> 4                         5                    1                        5
-#> 5                         5                    1                        5
-#> 6                         5                    1                        5
-#>        akfin_load_date stratum survey_definition_id year
-#> 1 2025-05-22T00:00:00Z     310                   47 2005
-#> 2 2025-05-22T00:00:00Z     310                   47 2005
-#> 3 2025-05-22T00:00:00Z     310                   47 2005
-#> 4 2025-05-22T00:00:00Z     310                   47 2005
-#> 5 2025-05-22T00:00:00Z     310                   47 2005
-#> 6 2025-05-22T00:00:00Z     310                   47 2005
+#> 1                         7                    1                       NA
+#> 2                         7                    1                       NA
+#> 3                         7                    1                       NA
+#> 4                         7                    1                       NA
+#> 5                         7                    1                       NA
+#> 6                         7                    1                       NA
+#>           common_name      species_name year survey_definition_id
+#> 1 shortraker rockfish Sebastes borealis 2017                   47
+#> 2 shortraker rockfish Sebastes borealis 2019                   47
+#> 3 shortraker rockfish Sebastes borealis 2019                   47
+#> 4 shortraker rockfish Sebastes borealis 2019                   47
+#> 5 shortraker rockfish Sebastes borealis 2019                   47
+#> 6 shortraker rockfish Sebastes borealis 2019                   47
+#>                          survey_name survey_code cruisejoin hauljoin haul
+#> 1 Gulf of Alaska Bottom Trawl Survey         GOA       -715   -16731  128
+#> 2 Gulf of Alaska Bottom Trawl Survey         GOA       -731   -19529  232
+#> 3 Gulf of Alaska Bottom Trawl Survey         GOA       -731   -19529  232
+#> 4 Gulf of Alaska Bottom Trawl Survey         GOA       -731   -19529  232
+#> 5 Gulf of Alaska Bottom Trawl Survey         GOA       -731   -19529  232
+#> 6 Gulf of Alaska Bottom Trawl Survey         GOA       -731   -19529  232
+#>   haul_type performance      date_time_start duration_hr distance_fished_km
+#> 1         3           0 2017-06-27T00:00:00Z       0.278              1.490
+#> 2         3           0 2019-07-18T00:00:00Z       0.270              1.466
+#> 3         3           0 2019-07-18T00:00:00Z       0.270              1.466
+#> 4         3           0 2019-07-18T00:00:00Z       0.270              1.466
+#> 5         3           0 2019-07-18T00:00:00Z       0.270              1.466
+#> 6         3           0 2019-07-18T00:00:00Z       0.270              1.466
+#>   net_width_m net_measured net_height_m stratum latitude_dd_start
+#> 1      17.217            1        6.985      35          57.93660
+#> 2      17.780            1        6.142      40          59.96585
+#> 3      17.780            1        6.142      40          59.96585
+#> 4      17.780            1        6.142      40          59.96585
+#> 5      17.780            1        6.142      40          59.96585
+#> 6      17.780            1        6.142      40          59.96585
+#>   latitude_dd_end longitude_dd_start longitude_dd_end station depth_gear_m
+#> 1        57.92796          -153.3054        -153.2863 202-131          151
+#> 2        59.97037          -143.6760        -143.6514 319-174          188
+#> 3        59.97037          -143.6760        -143.6514 319-174          188
+#> 4        59.97037          -143.6760        -143.6514 319-174          188
+#> 5        59.97037          -143.6760        -143.6514 319-174          188
+#> 6        59.97037          -143.6760        -143.6514 319-174          188
+#>   depth_m bottom_type surface_temperature_c gear_temperature_c wire_length_m
+#> 1     158        <NA>                  10.9                5.4           457
+#> 2     194        <NA>                  11.9                6.3           549
+#> 3     194        <NA>                  11.9                6.3           549
+#> 4     194        <NA>                  11.9                6.3           549
+#> 5     194        <NA>                  11.9                6.3           549
+#> 6     194        <NA>                  11.9                6.3           549
+#>   gear accessories      akfin_load_date design_year                 region
+#> 1  172         129 2026-11-18T00:00:00Z        2024 GOA Region: All Strata
+#> 2  172         129 2026-11-18T00:00:00Z        2024 GOA Region: All Strata
+#> 3  172         129 2026-11-18T00:00:00Z        2024 GOA Region: All Strata
+#> 4  172         129 2026-11-18T00:00:00Z        2024 GOA Region: All Strata
+#> 5  172         129 2026-11-18T00:00:00Z        2024 GOA Region: All Strata
+#> 6  172         129 2026-11-18T00:00:00Z        2024 GOA Region: All Strata
+#>       regulatory_area            inpfc_by_depth                      inpfc
+#> 1 CENTRAL GOA - INPFC  Kodiak Area 1-100 meters  Kodiak Area 1-1000 meters
+#> 2 EASTERN GOA - INPFC Yakutat Area 1-100 meters Yakutat area 1-1000 meters
+#> 3 EASTERN GOA - INPFC Yakutat Area 1-100 meters Yakutat area 1-1000 meters
+#> 4 EASTERN GOA - INPFC Yakutat Area 1-100 meters Yakutat area 1-1000 meters
+#> 5 EASTERN GOA - INPFC Yakutat Area 1-100 meters Yakutat area 1-1000 meters
+#> 6 EASTERN GOA - INPFC Yakutat Area 1-100 meters Yakutat area 1-1000 meters
+#>                    depth nmfs_statistical_area regulatory_area_by_depth subarea
+#> 1 All areas 1-100 meters                    NA                       NA      NA
+#> 2 All areas 1-100 meters                    NA                       NA      NA
+#> 3 All areas 1-100 meters                    NA                       NA      NA
+#> 4 All areas 1-100 meters                    NA                       NA      NA
+#> 5 All areas 1-100 meters                    NA                       NA      NA
+#> 6 All areas 1-100 meters                    NA                       NA      NA
+#>                     code_name stock
+#> 1 30576 - shortraker rockfish     1
+#> 2 30576 - shortraker rockfish     1
+#> 3 30576 - shortraker rockfish     1
+#> 4 30576 - shortraker rockfish     1
+#> 5 30576 - shortraker rockfish     1
+#> 6 30576 - shortraker rockfish     1
 ```
 
 To query more than one species (or area) at a time use the lapply
@@ -357,9 +366,9 @@ taxa %>% filter(grepl("rougheye", common_name))
 #>   group_code species_code        species_name
 #> 1      30050        30050                <NA>
 #> 2      30051        30051 Sebastes aleutianus
-#>                                common_name id_rank database database_id
-#> 1 rougheye and blackspotted rockfish unid.    <NA>    WORMS        <NA>
-#> 2                        rougheye rockfish species    WORMS      274771
+#>                                common_name id_rank database  database_id
+#> 1 rougheye and blackspotted rockfish unid.    <NA>    WORMS         <NA>
+#> 2                        rougheye rockfish species    WORMS 2.74771E+005
 #>   genus_taxon subfamily_taxon family_taxon superfamily_taxon infraorder_taxon
 #> 1    Sebastes      Sebastinae   Sebastidae              <NA>             <NA>
 #> 2    Sebastes      Sebastinae   Sebastidae              <NA>             <NA>
@@ -370,11 +379,8 @@ taxa %>% filter(grepl("rougheye", common_name))
 #> 1      Actinopteri      Vertebrata     Chordata      Animalia
 #> 2      Actinopteri      Vertebrata     Chordata      Animalia
 #>        akfin_load_date infraclass_taxon
-#> 1 2025-05-22T00:00:00Z             <NA>
-#> 2 2025-05-22T00:00:00Z             <NA>
-```
-
-``` r
+#> 1 2026-11-17T00:00:00Z             <NA>
+#> 2 2026-11-17T00:00:00Z             <NA>
 
 myspecies <- c(30050, 30051)
 
@@ -386,102 +392,162 @@ goa_resr_biomass<-lapply(myspecies, FUN = function(x) get_gap_biomass(
   end_year=2023)) %>%
   bind_rows() %>%
   arrange(year)
-#> Time Elapsed: 0.09 secs
-#> Time Elapsed: 0.08 secs
-```
-
-``` r
+#> Time Elapsed: 0.22 secs
+#> Time Elapsed: 0.18 secs
 
 
 head(goa_resr_biomass)
-#>   survey_definition_id area_id species_code year n_haul n_weight n_count
-#> 1                   47     805        30050 2007    204        0       0
-#> 2                   47     805        30051 2007    204       15      15
-#> 3                   47     805        30050 2009    194        0       0
-#> 4                   47     805        30051 2009    194       15      15
-#> 5                   47     805        30050 2011    161        0       0
-#> 6                   47     805        30051 2011    161        5       5
-#>   n_length cpue_kgkm2_mean cpue_kgkm2_var cpue_nokm2_mean cpue_nokm2_var
-#> 1        0        0.000000        0.00000        0.000000       0.000000
-#> 2       15        9.302360       19.36829        9.727109      11.764364
-#> 3        0        0.000000        0.00000        0.000000       0.000000
-#> 4       15       11.844262       39.75353        8.330015      12.116536
-#> 5        0        0.000000        0.00000        0.000000       0.000000
-#> 6        5        5.464892        7.46587        3.231812       2.242676
-#>   biomass_mt biomass_var population_count population_var      akfin_load_date
-#> 1     0.0000        0.00                0              0 2025-05-22T00:00:00Z
-#> 2   596.6316    79674.17           623874    48394352408 2025-05-22T00:00:00Z
-#> 3     0.0000        0.00                0              0 2025-05-22T00:00:00Z
-#> 4   759.6633   163531.69           534268    49843060538 2025-05-22T00:00:00Z
-#> 5     0.0000        0.00                0              0 2025-05-22T00:00:00Z
-#> 6   339.9194    28884.78           201021     8676712314 2025-05-22T00:00:00Z
-```
-
-``` r
+#>                          survey_name survey_definition_id year area_id
+#> 1 Gulf of Alaska Bottom Trawl Survey                   47 2007     805
+#> 2 Gulf of Alaska Bottom Trawl Survey                   47 2007     805
+#> 3 Gulf of Alaska Bottom Trawl Survey                   47 2009     805
+#> 4 Gulf of Alaska Bottom Trawl Survey                   47 2009     805
+#> 5 Gulf of Alaska Bottom Trawl Survey                   47 2011     805
+#> 6 Gulf of Alaska Bottom Trawl Survey                   47 2011     805
+#>   species_code n_haul n_weight n_count n_length cpue_kgkm2_mean cpue_kgkm2_var
+#> 1        30050    204        0       0        0        0.000000        0.00000
+#> 2        30051    204       15      15       15        9.302360       19.36829
+#> 3        30050    194        0       0        0        0.000000        0.00000
+#> 4        30051    194       15      15       15       11.844262       39.75353
+#> 5        30050    161        0       0        0        0.000000        0.00000
+#> 6        30051    161        5       5        5        5.464892        7.46587
+#>   cpue_nokm2_mean cpue_nokm2_var biomass_mt biomass_var population_count
+#> 1        0.000000       0.000000     0.0000        0.00                0
+#> 2        9.727109      11.764364   596.6316    79674.17           623874
+#> 3        0.000000       0.000000     0.0000        0.00                0
+#> 4        8.330015      12.116536   759.6633   163531.69           534268
+#> 5        0.000000       0.000000     0.0000        0.00                0
+#> 6        3.231812       2.242676   339.9194    28884.78           201021
+#>   population_var                              common_name        species_name
+#> 1              0 rougheye and blackspotted rockfish unid.                <NA>
+#> 2    48394352408                        rougheye rockfish Sebastes aleutianus
+#> 3              0 rougheye and blackspotted rockfish unid.                <NA>
+#> 4    49843060538                        rougheye rockfish Sebastes aleutianus
+#> 5              0 rougheye and blackspotted rockfish unid.                <NA>
+#> 6     8676712314                        rougheye rockfish Sebastes aleutianus
+#>         area_type survey_code depth_min_m depth_max_m   area_name
+#> 1 REGULATORY AREA         GOA           1        1000 Western GOA
+#> 2 REGULATORY AREA         GOA           1        1000 Western GOA
+#> 3 REGULATORY AREA         GOA           1        1000 Western GOA
+#> 4 REGULATORY AREA         GOA           1        1000 Western GOA
+#> 5 REGULATORY AREA         GOA           1        1000 Western GOA
+#> 6 REGULATORY AREA         GOA           1        1000 Western GOA
+#>      area_description area_km2 design_year region regulatory_area
+#> 1 WESTERN GOA - INPFC       NA        2024     NA              NA
+#> 2 WESTERN GOA - INPFC       NA        2024     NA              NA
+#> 3 WESTERN GOA - INPFC       NA        2024     NA              NA
+#> 4 WESTERN GOA - INPFC       NA        2024     NA              NA
+#> 5 WESTERN GOA - INPFC       NA        2024     NA              NA
+#> 6 WESTERN GOA - INPFC       NA        2024     NA              NA
+#>   inpfc_by_depth inpfc depth nmfs_statistical_area regulatory_area_by_depth
+#> 1             NA    NA    NA                    NA                       NA
+#> 2             NA    NA    NA                    NA                       NA
+#> 3             NA    NA    NA                    NA                       NA
+#> 4             NA    NA    NA                    NA                       NA
+#> 5             NA    NA    NA                    NA                       NA
+#> 6             NA    NA    NA                    NA                       NA
+#>   subarea      akfin_load_date                                        code_name
+#> 1      NA 2026-11-18T00:00:00Z 30050 - rougheye and blackspotted rockfish unid.
+#> 2      NA 2026-11-18T00:00:00Z                        30051 - rougheye rockfish
+#> 3      NA 2026-11-18T00:00:00Z 30050 - rougheye and blackspotted rockfish unid.
+#> 4      NA 2026-11-18T00:00:00Z                        30051 - rougheye rockfish
+#> 5      NA 2026-11-18T00:00:00Z 30050 - rougheye and blackspotted rockfish unid.
+#> 6      NA 2026-11-18T00:00:00Z                        30051 - rougheye rockfish
+#>   stock
+#> 1     1
+#> 2     1
+#> 3     1
+#> 4     1
+#> 5     1
+#> 6     1
 
 # trying the same thing with the other functions produces the same generic error as when the token is expired.
 ```
 
 ## Cruise and haul tables
 
-Haul and cruise level details are available for download as well.
-Download these tables in full and manipulate in R.
+Haul and cruise level details are available for download as well. This
+information is largely prejoined into the data tables. Download these
+tables in full and manipulate in R.
 
 ``` r
 gap_haul<-get_gap_haul()
-#> Time Elapsed: 58.59 secs
-```
-
-``` r
+#> Time Elapsed: 26.16 secs
 
 gap_cruise<-get_gap_cruise()
-#> Time Elapsed: 0.23 secs
-```
-
-``` r
+#> Time Elapsed: 0.3 secs
 
 head(gap_haul)
+#>   year survey_definition_id                        survey_name survey_code
+#> 1 2005                   47 Gulf of Alaska Bottom Trawl Survey         GOA
+#> 2 2005                   47 Gulf of Alaska Bottom Trawl Survey         GOA
+#> 3 2005                   47 Gulf of Alaska Bottom Trawl Survey         GOA
+#> 4 2005                   47 Gulf of Alaska Bottom Trawl Survey         GOA
+#> 5 2005                   47 Gulf of Alaska Bottom Trawl Survey         GOA
+#> 6 2005                   47 Gulf of Alaska Bottom Trawl Survey         GOA
 #>   cruisejoin hauljoin haul haul_type performance      date_time_start
-#> 1       -608   -13118  239         3           0 2005-07-14T00:00:00Z
-#> 2       -608   -13119  240         3           0 2005-07-14T00:00:00Z
-#> 3       -608   -13120  241         3           0 2005-07-19T00:00:00Z
-#> 4       -608   -13121  242         3           0 2005-07-19T00:00:00Z
-#> 5       -608   -13122  243         3           0 2005-07-19T00:00:00Z
-#> 6       -608   -13123  244         3           0 2005-07-19T00:00:00Z
+#> 1       -608   -13062  183         3        0.00 2005-07-02T00:00:00Z
+#> 2       -608   -13063  184         3        0.00 2005-07-02T00:00:00Z
+#> 3       -608   -13064  185         3        1.11 2005-07-02T00:00:00Z
+#> 4       -608   -13065  186         3        0.00 2005-07-02T00:00:00Z
+#> 5       -608   -13066  187         3        0.00 2005-07-03T00:00:00Z
+#> 6       -608   -13067  188         3        0.00 2005-07-03T00:00:00Z
 #>   duration_hr distance_fished_km net_width_m net_measured net_height_m stratum
-#> 1       0.266              1.451      16.460            1        6.640     141
-#> 2       0.262              1.463      15.342            1        7.263      40
-#> 3       0.254              1.423      15.474            1        6.977     142
-#> 4       0.254              1.410      15.428            1        6.967     143
-#> 5       0.256              1.413      16.151            1        6.718      40
-#> 6       0.252              1.416      16.301            1        6.414     143
+#> 1       0.256              1.431      15.470            1        7.524      31
+#> 2       0.266              1.495      15.668            1        7.417      31
+#> 3       0.258              1.440      15.705            1        7.581      31
+#> 4       0.262              1.477      15.127            1        7.225      31
+#> 5       0.257              1.462      16.420            1        6.550     330
+#> 6       0.262              1.478      15.949            1        6.668     330
 #>   latitude_dd_start latitude_dd_end longitude_dd_start longitude_dd_end station
-#> 1          59.57275        59.57293          -141.4842        -141.5094 345-166
-#> 2          59.72135        59.73064          -141.4848        -141.5025 345-169
-#> 3          58.88860        58.87645          -138.7889        -138.7949 378-151
-#> 4          58.78326        58.78828          -138.5772        -138.5991 380-149
-#> 5          58.73641        58.72393          -138.1552        -138.1575 385-148
-#> 6          58.50039        58.51002          -137.8796        -137.8948 389-143
+#> 1          57.46529        57.47803          -151.1313        -151.1304 228-121
+#> 2          57.45372        57.45961          -151.2179        -151.2399 227-121
+#> 3          57.61075        57.62205          -151.0859        -151.0754 229-124
+#> 4          57.83390        57.82148          -150.5573        -150.5644 235-129
+#> 5          57.53942        57.53059          -150.1437        -150.1611 240-122
+#> 6          57.49053        57.48185          -150.1499        -150.1679 240-121
 #>   depth_gear_m depth_m bottom_type surface_temperature_c gear_temperature_c
-#> 1          118     125           1                  15.9                6.5
-#> 2           51      58        <NA>                  14.2                6.9
-#> 3          179     186           1                  15.1                6.5
-#> 4          115     122           1                  15.4                6.7
-#> 5           89      96           1                  15.3                6.5
-#> 6          141     147           1                  15.6                6.5
-#>   wire_length_m gear accessories      akfin_load_date
-#> 1           366  172         129 2025-05-22T00:00:00Z
-#> 2           229  172         129 2025-05-22T00:00:00Z
-#> 3           503  172         129 2025-05-22T00:00:00Z
-#> 4           366  172         129 2025-05-22T00:00:00Z
-#> 5           320  172         129 2025-05-22T00:00:00Z
-#> 6           457  172         129 2025-05-22T00:00:00Z
+#> 1           79      87           4                  10.3                7.3
+#> 2           83      90           4                  10.7                7.2
+#> 3           71      79        <NA>                  10.6                7.7
+#> 4           79      86        <NA>                  11.3                6.7
+#> 5          326     333        <NA>                  12.6                4.5
+#> 6          468     475        <NA>                  12.9                4.0
+#>   wire_length_m gear accessories      akfin_load_date design_year
+#> 1           320  172         129 2026-11-18T00:00:00Z        2024
+#> 2           320  172         129 2026-11-18T00:00:00Z        2024
+#> 3           274  172         129 2026-11-18T00:00:00Z        2024
+#> 4           320  172         129 2026-11-18T00:00:00Z        2024
+#> 5           823  172         129 2026-11-18T00:00:00Z        2024
+#> 6          1097  172         129 2026-11-18T00:00:00Z        2024
+#>                   region     regulatory_area             inpfc_by_depth
+#> 1 GOA Region: All Strata CENTRAL GOA - INPFC   Kodiak Area 1-100 meters
+#> 2 GOA Region: All Strata CENTRAL GOA - INPFC   Kodiak Area 1-100 meters
+#> 3 GOA Region: All Strata CENTRAL GOA - INPFC   Kodiak Area 1-100 meters
+#> 4 GOA Region: All Strata CENTRAL GOA - INPFC   Kodiak Area 1-100 meters
+#> 5 GOA Region: All Strata CENTRAL GOA - INPFC Kodiak Area 301-500 meters
+#> 6 GOA Region: All Strata CENTRAL GOA - INPFC Kodiak Area 301-500 meters
+#>                       inpfc                    depth nmfs_statistical_area
+#> 1 Kodiak Area 1-1000 meters   All areas 1-100 meters                  <NA>
+#> 2 Kodiak Area 1-1000 meters   All areas 1-100 meters                  <NA>
+#> 3 Kodiak Area 1-1000 meters   All areas 1-100 meters                  <NA>
+#> 4 Kodiak Area 1-1000 meters   All areas 1-100 meters                  <NA>
+#> 5 Kodiak Area 1-1000 meters All areas 301-500 meters                  <NA>
+#> 6 Kodiak Area 1-1000 meters All areas 301-500 meters                  <NA>
+#>   regulatory_area_by_depth subarea
+#> 1                     <NA>    <NA>
+#> 2                     <NA>    <NA>
+#> 3                     <NA>    <NA>
+#> 4                     <NA>    <NA>
+#> 5                     <NA>    <NA>
+#> 6                     <NA>    <NA>
 ```
 
 ## Split Fractions
 
 This table shows what proportion of fish are in the eastern or western
-GOA. It is downloaded in its entirety.
+GOA. Its proper use is beyond the scope of this package documentation.
+Use with caution. It is downloaded in its entirety.
 
 ``` r
 split_fractions<-get_gap_split_fractions()

@@ -16,7 +16,10 @@ knitr::opts_chunk$set(
 <!-- badges: start -->
 <!-- badges: end -->
 
-This pacakge provides functions to download [gap_product](https://afsc-gap-products.github.io/gap_products/) tables from the AKFIN database using web services. 
+This package provides functions to download [gap_product](https://afsc-gap-products.github.io/gap_products/) tables from the AKFIN database using web services. 
+
+## UPDATE LOG
+12/22/2026 Package updated to use views that include pre-joined haul and survey information in output. 
 
 ## Installation
 ``` {r, eval=FALSE}
@@ -39,7 +42,7 @@ library(tidyverse)
 library(keyring)
 library(kableExtra)
 
-token<-create_token("akfin_secret") # keyring input
+token<-create_token("callahan_akfin_api") # keyring input
 # token<-create_token("Callahan_token.txt") file version
 ```
 
@@ -149,29 +152,15 @@ head(get_gap_agecomp(survey_definition_id = 47,
 
 ```
 
-Note that Eastern Bering Sea stratum level age compositions are calculated using "EBS STANDARD" and "EBS STANDARD PLUS NW" girds. The get_gap_agecomp() function has an optional area_id_footprint argument that specifies which footprint to use (default is "EBS STANDARD PLUS NW"). 
-
-```{r}
-unique(get_gap_agecomp(
-  survey_definition_id = 98, area_id = 50,species_code = 21370,start_year=1990,end_year=2023,area_id_footprint = "EBS STANDARD PLUS NW")$area_id_footprint)
-
-unique(get_gap_agecomp(
-  survey_definition_id = 98, area_id = 50,species_code = 21370,start_year=1990,end_year=2023,area_id_footprint = "EBS STANDARD")$area_id_footprint)
-
-```
+Note that Eastern Bering Sea stratum level age compositions are calculated using "EBS STANDARD" and "EBS STANDARD PLUS NW" girds. The get_gap_agecomp() function has an optional area_id_footprint argument that specifies which footprint to use (default is 99900 "EBS STANDARD PLUS NW"). 
 
 
-Catch, CPUE, Length, and Specimen tables contain haul level data.
+CPUE, Length, and Specimen tables contain haul level data.
 The web service joins the haul and cruises tables to allow querying by survey.
 
 ```{r}
-# Get catch, cpue, length frequency, and specimens at a haul level for GOA shortraker
+# Get cpue, length frequency, and specimens at a haul level for GOA shortraker
 
-# The catch table only includes records where the species were caught
-goasr_catch<-get_gap_catch(survey_definition_id = 47,
-                species_code = 30576,
-                start_year=1990,
-                end_year=2023)
 
 # The CPUE table includes zeros and thus has many more records
 goasr_cpue<-get_gap_cpue(survey_definition_id = 47,
@@ -220,7 +209,7 @@ head(goa_resr_biomass)
 ```
 
 ## Cruise and haul tables
-Haul and cruise level details are available for download as well.
+Haul and cruise level details are available for download as well. This information is largely prejoined into the data tables.
 Download these tables in full and manipulate in R. 
 ```{r}
 gap_haul<-get_gap_haul()
@@ -233,7 +222,7 @@ head(gap_haul)
 
 
 ## Split Fractions
-This table shows what proportion of fish are in the eastern or western GOA. 
+This table shows what proportion of fish are in the eastern or western GOA. Its proper use is beyond the scope of this package documentation. Use with caution.
 It is downloaded in its entirety.
 ```{r}
 split_fractions<-get_gap_split_fractions()
