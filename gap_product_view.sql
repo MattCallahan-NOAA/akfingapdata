@@ -70,18 +70,18 @@ CREATE OR REPLACE VIEW "GAP_PRODUCTS"."AKFIN_SIZECOMP_V" AS
            SV.SURVEY_NAME,
            SV.SURVEY_DEFINITION_ID,
            SC.YEAR,
-           SC.AREA_ID                   AS AREA_ID,
+           SC.AREA_ID,
            SC.SPECIES_CODE,
            SC.LENGTH_MM,
            SC.SEX,
-           POPULATION_COUNT            AS POPULATION_NUMBER,
+           POPULATION_COUNT,
            T.COMMON_NAME,
            T.SPECIES_NAME,
-           A.AREA_TYPE                 AS AREA_TYPE,
+           A.AREA_TYPE,
            SV.SURVEY_CODE,
-           A.DEPTH_MIN_M               AS DEPTH_MIN_M,
-           A.DEPTH_MAX_M               AS DEPTH_MAX_M,
-           A.AREA_NAME                 AS AREA_NAME,
+           A.DEPTH_MIN_M,
+           A.DEPTH_MAX_M,
+           A.AREA_NAME,
            A.DESCRIPTION               AS AREA_DESCRIPTION,
             A.AREA_KM2,
            S.DESIGN_YEAR,
@@ -332,7 +332,6 @@ create or replace view stratum_area_assignments as
 WITH area AS (
     SELECT *
     FROM AKFIN_AREA
-    -- Exclude akfin_load_date if needed
 ),
 sd AS (
     SELECT *
@@ -366,7 +365,7 @@ sa AS (
         sg.survey_definition_id,
         sg.stratum,
         a.area_type,
-        a.area_name,
+        a.description,
         sg.design_year
     FROM sg
     INNER JOIN area_current_design a
@@ -379,22 +378,22 @@ SELECT
     survey_definition_id,
     stratum,
     design_year,
-    LISTAGG(CASE WHEN area_type = 'REGION' THEN area_name END, ', ') 
-        WITHIN GROUP (ORDER BY area_name) AS REGION,
-    LISTAGG(CASE WHEN area_type = 'REGULATORY AREA' THEN area_name END, ', ') 
-        WITHIN GROUP (ORDER BY area_name) AS REGULATORY_AREA,
-    LISTAGG(CASE WHEN area_type = 'INPFC BY DEPTH' THEN area_name END, ', ') 
-        WITHIN GROUP (ORDER BY area_name) AS INPFC_BY_DEPTH,
-    LISTAGG(CASE WHEN area_type = 'INPFC' THEN area_name END, ', ') 
-        WITHIN GROUP (ORDER BY area_name) AS INPFC,
-    LISTAGG(CASE WHEN area_type = 'DEPTH' THEN area_name END, ', ') 
-        WITHIN GROUP (ORDER BY area_name) AS DEPTH,
-    LISTAGG(CASE WHEN area_type = 'NMFS STATISTICAL AREA' THEN area_name END, ', ') 
-        WITHIN GROUP (ORDER BY area_name) AS NMFS_STATISTICAL_AREA,
-    LISTAGG(CASE WHEN area_type = 'REGULATORY AREA BY DEPTH' THEN area_name END, ', ') 
-        WITHIN GROUP (ORDER BY area_name) AS REGULATORY_AREA_BY_DEPTH,
-    LISTAGG(CASE WHEN area_type = 'SUBAREA' THEN area_name END, ', ') 
-        WITHIN GROUP (ORDER BY area_name) AS SUBAREA
+    LISTAGG(CASE WHEN area_type = 'REGION' THEN description END, ', ') 
+        WITHIN GROUP (ORDER BY description) AS REGION,
+    LISTAGG(CASE WHEN area_type = 'REGULATORY AREA' THEN description END, ', ') 
+        WITHIN GROUP (ORDER BY description) AS REGULATORY_AREA,
+    LISTAGG(CASE WHEN area_type = 'INPFC BY DEPTH' THEN description END, ', ') 
+        WITHIN GROUP (ORDER BY description) AS INPFC_BY_DEPTH,
+    LISTAGG(CASE WHEN area_type = 'INPFC' THEN description END, ', ') 
+        WITHIN GROUP (ORDER BY description) AS INPFC,
+    LISTAGG(CASE WHEN area_type = 'DEPTH' THEN description END, ', ') 
+        WITHIN GROUP (ORDER BY description) AS DEPTH,
+    LISTAGG(CASE WHEN area_type = 'NMFS STATISTICAL AREA' THEN description END, ', ') 
+        WITHIN GROUP (ORDER BY description) AS NMFS_STATISTICAL_AREA,
+    LISTAGG(CASE WHEN area_type = 'REGULATORY AREA BY DEPTH' THEN description END, ', ') 
+        WITHIN GROUP (ORDER BY description) AS REGULATORY_AREA_BY_DEPTH,
+    LISTAGG(CASE WHEN area_type = 'SUBAREA' THEN description END, ', ') 
+        WITHIN GROUP (ORDER BY description) AS SUBAREA
 FROM sa
 GROUP BY survey_definition_id, stratum, design_year
 ORDER BY survey_definition_id, stratum, design_year;

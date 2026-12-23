@@ -30,4 +30,3 @@ get_gap_haul<-function() {
 
 }
 
-

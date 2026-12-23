@@ -10,7 +10,7 @@
 #' @param species_code RACE species code for which biomass is calculated.
 #' @param start_year first year in the time series, default 1990.
 #' @param end_year last year in the time series, default to latest year,
-#' @param area_id_footprint Eastern Bering Sea only. Optional parameter specifying whether to use the "EBS STANDARD PLUS NW" (Default) or "EBS STANDARD" area_id_footprint.
+#' @param area_id_footprint Eastern Bering Sea only. Optional parameter specifying whether to use 99900 "EBS STANDARD PLUS NW" (Default) or 99901 "EBS STANDARD" area_id_footprint.
 
 get_gap_agecomp<-function(survey_definition_id=98, area_id=99900, species_code=21740, start_year=1990, end_year=3000, area_id_footprint=NA) {
   start_time <- Sys.time()
@@ -51,7 +51,7 @@ get_gap_agecomp<-function(survey_definition_id=98, area_id=99900, species_code=2
     message("No end_year provided, defaulting to latest year")
   }
 
-  footprint_options <- c("EBS STANDARD PLUS NW", "EBS STANDARD")
+  footprint_options <- c(99900, 99901)
   aif <- area_id_footprint
 
   if(survey_definition_id == 98 & aif %in% footprint_options) {
@@ -62,7 +62,7 @@ get_gap_agecomp<-function(survey_definition_id=98, area_id=99900, species_code=2
 
   if(survey_definition_id == 98 & !(aif %in% footprint_options)) {
     data <- data |>
-      filter(area_id_footprint == "EBS STANDARD PLUS NW")
+      filter(area_id_footprint == 99900)
     message(paste0("Defaulting to EBS STANDARD PLUS NW area_id_footprint"))
   }
 

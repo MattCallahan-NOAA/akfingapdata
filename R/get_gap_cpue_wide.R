@@ -1,5 +1,7 @@
 #' get_gap_cpue_wide
-#' @description This function pulls data from the akfin_CPUE table in the gap_products schema on the AKFIN database and joins in desctiptions from lookup tables.
+#' @description
+#' THIS FUNCTION IS DEPRECIATED - IT IS NO LONGER NEEDED SINCE THE PACKAGE PULLS JOINED IN FIELDS BY DEFAULT.
+#' This function pulls data from the akfin_CPUE table in the gap_products schema on the AKFIN database and joins in desctiptions from lookup tables.
 #' This table is a copy of the CPUE table produced by the groundfish assessment program (GAP)
 #' These data are docuented here: https://github.com/afsc-gap-products/gap_products
 #' get_gap_species() is a related functions to look up species codes if necessary.
